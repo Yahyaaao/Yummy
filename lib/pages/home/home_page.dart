@@ -1305,6 +1305,8 @@ class _HomePageState extends State<HomePage> {
                         ),
 
                         child: Column(
+                          
+                          
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             // 1. IMAGE
