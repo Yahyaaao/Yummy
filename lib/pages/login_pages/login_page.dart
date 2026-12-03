@@ -273,6 +273,7 @@ class _LoginPageState extends State<LoginPage> {
                           ),
                         ),
                       ),
+                      /* 01234567899876543210_01234567899876543210___01234567899876543210_01234567899876543210 */
                       validator: (value) {
                         if (value == null || value.isEmpty) {
                           return 'Veuillez confirmer votre mot de passe';
@@ -370,7 +371,7 @@ class _LoginPageState extends State<LoginPage> {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (context) => ConnexionPage(),
+                          builder: (context) => const ConnexionPage(),
                         ),
                       );
                     },
