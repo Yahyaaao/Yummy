@@ -1,4 +1,4 @@
-package com.example.my_first
+package com.example.gourmet_elite
 
 import io.flutter.embedding.android.FlutterActivity
 

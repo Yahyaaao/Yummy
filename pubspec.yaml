@@ -1,5 +1,5 @@
-name: my_first
-description: "A new Flutter project."
+name: gourmet_elite
+description: "Gourmet Elite — a fine-dining restaurant app: menu, ordering, table booking and favorites."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -36,6 +36,15 @@ dependencies:
   cupertino_icons: ^1.0.8
   carousel_slider: ^5.1.2
   google_fonts: ^8.2.1
+  flutter_native_splash: ^2.4.7
+  firebase_core: ^5.1.0
+  firebase_auth: ^7.0.1
+  cloud_firestore: ^7.1.0
+  google_sign_in: ^7.2.0
+  flutter_localizations:
+    sdk: flutter
+  intl: any
+  shared_preferences: ^2.5.6
 
 dev_dependencies:
   flutter_test:
@@ -47,12 +56,14 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
 
 # The following section is specific to Flutter packages.
 flutter:
+  generate: true # 🌍 builds lib/l10n/app_localizations.dart from the .arb files
 
   # The following line ensures that the Material Icons font is
   # included with your application, so that you can use the icons in
@@ -60,6 +71,8 @@ flutter:
   uses-material-design: true
   assets:
     - assets/images/
+    - assets/logo/
+    - assets/fonts/ # google_fonts finds these by file name
     - assets/images/Drinks/
     - assets/images/Moroccan/
     - assets/images/American/
@@ -97,3 +110,31 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+
+# 📱 App icon — regenerate with:  dart run flutter_launcher_icons
+flutter_launcher_icons:
+  image_path: "assets/logo/logo.png"
+  android: true
+  ios: true
+  remove_alpha_ios: true
+  adaptive_icon_background: "#0D0F14"
+  adaptive_icon_foreground: "assets/logo/logo_foreground.png"
+  web:
+    generate: true
+    image_path: "assets/logo/logo.png"
+    background_color: "#0D0F14"
+    theme_color: "#E5A93C"
+  windows:
+    generate: true
+    image_path: "assets/logo/logo.png"
+    icon_size: 256
+
+# 🚀 Splash shown by the phone while the app loads — regenerate with:
+#    dart run flutter_native_splash:create
+flutter_native_splash:
+  color: "#0D0F14"
+  image: assets/logo/logo_foreground.png
+  android_12:
+    color: "#0D0F14"
+    image: assets/logo/logo_foreground.png
+  web: false

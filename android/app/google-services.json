@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "89058263397",
+    "project_id": "gourmet-elite-app",
+    "storage_bucket": "gourmet-elite-app.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:89058263397:android:773ad4d0440643af52218c",
+        "android_client_info": {
+          "package_name": "com.example.gourmet_elite"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "89058263397-5b20a6v0n8f0cj6hdmm8k2jvi3quknma.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.gourmet_elite",
+            "certificate_hash": "b958c2e4c55b1c18611da135d2d7af301913c071"
+          }
+        },
+        {
+          "client_id": "89058263397-8iaou21pf80thrf7agj0ouse805m76t7.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAwSnWs22I3jbA_fanxobvkMriKZv2_XZc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "89058263397-8iaou21pf80thrf7agj0ouse805m76t7.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

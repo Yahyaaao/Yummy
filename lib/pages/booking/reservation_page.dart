@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:my_first/theme/app_colors.dart';
-import 'package:my_first/utils/opening_hours.dart';
-import 'package:my_first/utils/validators.dart';
-import 'package:my_first/widgets/animations.dart';
-import 'package:my_first/widgets/gold_widgets.dart';
-import 'package:my_first/widgets/schedule_picker.dart';
+import 'package:gourmet_elite/services/auth_service.dart';
+import 'package:gourmet_elite/services/order_service.dart';
+import 'package:gourmet_elite/theme/app_colors.dart';
+import 'package:gourmet_elite/utils/opening_hours.dart';
+import 'package:gourmet_elite/utils/validators.dart';
+import 'package:gourmet_elite/widgets/animations.dart';
+import 'package:gourmet_elite/widgets/gold_widgets.dart';
+import 'package:gourmet_elite/l10n/language_controller.dart';
+import 'package:gourmet_elite/widgets/schedule_picker.dart';
 
 /// 🪑 Book a table: date, time (08:00–22:00 only), guests, seating, details.
 class ReservationPage extends StatefulWidget {
@@ -22,7 +25,7 @@ class _ReservationPageState extends State<ReservationPage> {
   static const List<(String, IconData)> seatingOptions = [
     ('Indoor', Icons.chair_rounded),
     ('Terrace', Icons.deck_rounded),
-    ('VIP Lounge', Icons.diamond_rounded),
+    ('VIP', Icons.diamond_rounded),
   ];
 
   final formKey = GlobalKey<FormState>();
@@ -63,7 +66,7 @@ class _ReservationPageState extends State<ReservationPage> {
     final bool formOk = formKey.currentState!.validate();
 
     if (selectedTime == null) {
-      showErrorSnack(context, 'Please choose a time for your reservation');
+      showErrorSnack(context, t.chooseReservationTime);
       return;
     }
     // re-check: the page may have stayed open while time passed
@@ -73,16 +76,28 @@ class _ReservationPageState extends State<ReservationPage> {
       leadTime: leadTime,
     )) {
       setState(() => selectedTime = null);
-      showErrorSnack(
-        context,
-        'That time is no longer available. We are open ${OpeningHours.label}.',
-      );
+      showErrorSnack(context, t.timeUnavailable(OpeningHours.label));
       return;
     }
     if (!formOk) return;
 
     setState(() => isLoading = true);
-    await Future.delayed(const Duration(milliseconds: 900));
+    try {
+      // 🔥 save the reservation in Firestore (users/{uid}/reservations)
+      await OrderService.saveReservation(
+        dateTime: OpeningHours.combine(selectedDay, selectedTime!),
+        guests: guests,
+        seating: seating,
+        name: nameController.text.trim(),
+        phone: phoneController.text.trim(),
+        requests: requestsController.text.trim(),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => isLoading = false);
+      showErrorSnack(context, AuthService.messageFor(e));
+      return;
+    }
     if (!mounted) return;
     setState(() => isLoading = false);
 
@@ -98,12 +113,15 @@ class _ReservationPageState extends State<ReservationPage> {
 
     await showSuccessDialog(
       context,
-      title: 'Table Reserved!',
+      title: t.tableReserved,
       icon: Icons.event_available_rounded,
       lines: [
-        '${OpeningHours.formatDate(selectedDay)} at ${OpeningHours.formatTime(selectedTime!)}',
-        '$guests ${guests == 1 ? 'guest' : 'guests'} • $seating',
-        'Under the name ${nameController.text.trim()}',
+        t.dateAt(
+          OpeningHours.formatDate(selectedDay),
+          OpeningHours.formatTime(selectedTime!),
+        ),
+        '${t.guestsCount(guests)} • ${t.seatingName(seating)}',
+        t.underName(nameController.text.trim()),
       ],
     );
     if (!mounted) return;
@@ -126,10 +144,10 @@ class _ReservationPageState extends State<ReservationPage> {
               key: formKey,
               child: Column(
                 children: [
-                  const FadeSlideIn(
+                  FadeSlideIn(
                     child: GoldPageHeader(
-                      title: 'Book a Table',
-                      subtitle: 'Reserve your spot at Gourmet Elite',
+                      title: t.bookATable,
+                      subtitle: t.bookATableSubtitle,
                     ),
                   ),
                   const SizedBox(height: 20),
@@ -138,13 +156,13 @@ class _ReservationPageState extends State<ReservationPage> {
                   FadeSlideIn(
                     delayMs: 80,
                     child: SectionCard(
-                      title: 'When',
+                      title: t.when,
                       icon: Icons.calendar_month_rounded,
                       child: SchedulePicker(
                         selectedDay: selectedDay,
                         selectedTime: selectedTime,
                         leadTime: leadTime,
-                        note: 'Tables can be booked at least 30 min ahead.',
+                        note: t.tablesLeadNote,
                         onDayChanged: onDayChanged,
                         onTimeChanged: (t) => setState(() => selectedTime = t),
                       ),
@@ -156,7 +174,7 @@ class _ReservationPageState extends State<ReservationPage> {
                   FadeSlideIn(
                     delayMs: 160,
                     child: SectionCard(
-                      title: 'Guests',
+                      title: t.guests,
                       icon: Icons.people_alt_rounded,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -165,7 +183,7 @@ class _ReservationPageState extends State<ReservationPage> {
                             children: [
                               Expanded(
                                 child: Text(
-                                  'Number of guests',
+                                  t.numberOfGuests,
                                   style: GoogleFonts.poppins(
                                     color: AppColors.cream,
                                     fontSize: 14,
@@ -182,7 +200,7 @@ class _ReservationPageState extends State<ReservationPage> {
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            'For more than $maxGuests guests, please call the restaurant.',
+                            t.moreThanGuests(maxGuests),
                             style: GoogleFonts.poppins(
                               color: AppColors.muted,
                               fontSize: 11,
@@ -198,7 +216,7 @@ class _ReservationPageState extends State<ReservationPage> {
                   FadeSlideIn(
                     delayMs: 240,
                     child: SectionCard(
-                      title: 'Seating',
+                      title: t.seating,
                       icon: Icons.table_restaurant_rounded,
                       child: Row(
                         children: [
@@ -217,22 +235,22 @@ class _ReservationPageState extends State<ReservationPage> {
                   FadeSlideIn(
                     delayMs: 320,
                     child: SectionCard(
-                      title: 'Your Details',
+                      title: t.yourDetails,
                       icon: Icons.person_rounded,
                       child: Column(
                         children: [
                           GoldTextField(
                             controller: nameController,
-                            hint: 'Full name',
+                            hint: t.fullName,
                             icon: Icons.badge_outlined,
                             validator: (v) => (v == null || v.trim().isEmpty)
-                                ? 'Please enter your name'
+                                ? t.enterName
                                 : null,
                           ),
                           const SizedBox(height: 12),
                           GoldTextField(
                             controller: phoneController,
-                            hint: 'Phone number',
+                            hint: t.phoneNumber,
                             icon: Icons.phone_outlined,
                             keyboardType: TextInputType.phone,
                             validator: validatePhone,
@@ -240,8 +258,7 @@ class _ReservationPageState extends State<ReservationPage> {
                           const SizedBox(height: 12),
                           GoldTextField(
                             controller: requestsController,
-                            hint:
-                                'Special requests (birthday, allergies, high chair...)',
+                            hint: t.specialRequestsHint,
                             icon: Icons.edit_note_rounded,
                             maxLines: 3,
                           ),
@@ -296,8 +313,8 @@ class _ReservationPageState extends State<ReservationPage> {
 
   Widget _buildBottomBar() {
     final String summary = selectedTime == null
-        ? 'Choose a date and time'
-        : '${OpeningHours.formatDate(selectedDay)} • ${OpeningHours.formatTime(selectedTime!)} • $guests ${guests == 1 ? 'guest' : 'guests'}';
+        ? t.chooseDateTime
+        : '${OpeningHours.formatDate(selectedDay)} • ${OpeningHours.formatTime(selectedTime!)} • ${t.guestsCount(guests)}';
 
     return Container(
       padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
@@ -337,7 +354,7 @@ class _ReservationPageState extends State<ReservationPage> {
             ),
             const SizedBox(height: 12),
             GoldButton(
-              label: 'Confirm Reservation',
+              label: t.confirmReservation,
               icon: Icons.check_rounded,
               loading: isLoading,
               onPressed: confirm,

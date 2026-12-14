@@ -1,0 +1,14 @@
+rules_version = '2';
+
+// 🔒 Each signed-in user can read and write ONLY their own data:
+//   users/{uid}                    profile + favorites
+//   users/{uid}/orders/{id}        deliveries
+//   users/{uid}/reservations/{id}  table bookings
+// Everything else is closed.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}

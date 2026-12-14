@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:my_first/theme/theme_controller.dart';
+import 'package:gourmet_elite/theme/theme_controller.dart';
 
 // 🎨 Gourmet Elite palette — every color has a dark and a light version.
 // The names stay the same in both modes (e.g. "midnight" = page background,

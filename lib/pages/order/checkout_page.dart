@@ -1,12 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:my_first/data/dish_options.dart';
-import 'package:my_first/theme/app_colors.dart';
-import 'package:my_first/utils/opening_hours.dart';
-import 'package:my_first/utils/validators.dart';
-import 'package:my_first/widgets/animations.dart';
-import 'package:my_first/widgets/gold_widgets.dart';
-import 'package:my_first/widgets/schedule_picker.dart';
+import 'package:gourmet_elite/l10n/menu_translations.dart';
+import 'package:gourmet_elite/models/cart_item.dart';
+import 'package:gourmet_elite/services/auth_service.dart';
+import 'package:gourmet_elite/services/order_service.dart';
+import 'package:gourmet_elite/theme/app_colors.dart';
+import 'package:gourmet_elite/utils/format.dart';
+import 'package:gourmet_elite/utils/opening_hours.dart';
+import 'package:gourmet_elite/utils/validators.dart';
+import 'package:gourmet_elite/widgets/animations.dart';
+import 'package:gourmet_elite/widgets/gold_widgets.dart';
+import 'package:gourmet_elite/l10n/language_controller.dart';
+import 'package:gourmet_elite/widgets/schedule_picker.dart';
 
 /// 🛵 Home delivery checkout: items + quantities, delivery date & time
 /// (08:00–22:00 only), address, phone and notes.
@@ -16,7 +21,7 @@ import 'package:my_first/widgets/schedule_picker.dart';
 class CheckoutPage extends StatefulWidget {
   const CheckoutPage({super.key, required this.cart});
 
-  final List<Map<String, dynamic>> cart;
+  final List<CartItem> cart;
 
   @override
   State<CheckoutPage> createState() => _CheckoutPageState();
@@ -39,18 +44,10 @@ class _CheckoutPageState extends State<CheckoutPage> {
   TimeOfDay? selectedTime;
   bool isLoading = false;
 
-  List<Map<String, dynamic>> get cart => widget.cart;
+  List<CartItem> get cart => widget.cart;
 
-  // price of ONE item, including the chosen size and extras
-  static double priceOf(Map<String, dynamic> item) =>
-      DishOptions.unitPrice(item);
-
-  double get subtotal => cart.fold(
-    0.0,
-    (sum, item) => sum + priceOf(item) * (item['quantity'] as int),
-  );
-  int get itemCount =>
-      cart.fold(0, (sum, item) => sum + (item['quantity'] as int));
+  double get subtotal => cart.fold(0.0, (sum, item) => sum + item.totalPrice);
+  int get itemCount => cart.fold(0, (sum, item) => sum + item.quantity);
   double get total => subtotal + deliveryFee;
 
   @override
@@ -63,7 +60,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
 
   void changeQuantity(int index, int quantity) {
     if (quantity > 0) {
-      setState(() => cart[index]['quantity'] = quantity);
+      setState(() => cart[index].quantity = quantity);
       return;
     }
     // quantity 0 => remove, with UNDO
@@ -73,16 +70,16 @@ class _CheckoutPageState extends State<CheckoutPage> {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text('${removed['name']} removed'),
+          content: Text(t.itemRemoved(trMenu(removed.dish.name))),
           backgroundColor: AppColors.surface,
           behavior: SnackBarBehavior.floating,
           action: SnackBarAction(
-            label: 'UNDO',
+            label: t.undo,
             textColor: AppColors.lightGold,
             onPressed: () {
               if (!mounted) return;
               setState(() {
-                removed['quantity'] = 1;
+                removed.quantity = 1;
                 cart.insert(index.clamp(0, cart.length), removed);
               });
             },
@@ -106,7 +103,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
     final bool formOk = formKey.currentState!.validate();
 
     if (selectedTime == null) {
-      showErrorSnack(context, 'Please choose a delivery time');
+      showErrorSnack(context, t.chooseDeliveryTime);
       return;
     }
     // re-check: the page may have stayed open while time passed
@@ -116,37 +113,54 @@ class _CheckoutPageState extends State<CheckoutPage> {
       leadTime: leadTime,
     )) {
       setState(() => selectedTime = null);
-      showErrorSnack(
-        context,
-        'That delivery time is no longer available. We deliver ${OpeningHours.label}.',
-      );
+      showErrorSnack(context, t.deliveryTimeUnavailable(OpeningHours.label));
       return;
     }
     if (!formOk) return;
 
     setState(() => isLoading = true);
-    await Future.delayed(const Duration(milliseconds: 1000));
+    try {
+      // 🔥 save the order in Firestore (users/{uid}/orders)
+      await OrderService.saveOrder(
+        items: cart,
+        subtotal: subtotal,
+        deliveryFee: deliveryFee,
+        total: total,
+        deliveryAt: OpeningHours.combine(selectedDay, selectedTime!),
+        address: addressController.text.trim(),
+        phone: phoneController.text.trim(),
+        notes: notesController.text.trim(),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => isLoading = false);
+      showErrorSnack(context, AuthService.messageFor(e));
+      return;
+    }
     if (!mounted) return;
     setState(() => isLoading = false);
 
     final order = {
       'type': 'delivery',
       'dateTime': OpeningHours.combine(selectedDay, selectedTime!),
-      'items': cart.map((item) => Map<String, dynamic>.from(item)).toList(),
+      'items': List<CartItem>.of(cart),
       'total': total,
       'address': addressController.text.trim(),
       'phone': phoneController.text.trim(),
       'notes': notesController.text.trim(),
     };
     final String summaryItems =
-        '$itemCount ${itemCount == 1 ? 'item' : 'items'} • ${total.toStringAsFixed(2)} DH';
+        '${t.itemsCount(itemCount)} • ${formatPrice(total)}';
 
     await showSuccessDialog(
       context,
-      title: 'Order Confirmed!',
+      title: t.orderConfirmed,
       icon: Icons.delivery_dining_rounded,
       lines: [
-        'Delivery on ${OpeningHours.formatDate(selectedDay)} at ${OpeningHours.formatTime(selectedTime!)}',
+        t.deliveryOn(
+          OpeningHours.formatDate(selectedDay),
+          OpeningHours.formatTime(selectedTime!),
+        ),
         summaryItems,
         addressController.text.trim(),
       ],
@@ -175,7 +189,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
       padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
       child: Column(
         children: [
-          const GoldPageHeader(title: 'Your Cart'),
+          GoldPageHeader(title: t.yourCart),
           const Spacer(),
           FadeSlideIn(
             child: Column(
@@ -198,7 +212,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                 ),
                 const SizedBox(height: 20),
                 Text(
-                  'Your cart is empty',
+                  t.cartEmpty,
                   style: GoogleFonts.playfairDisplay(
                     color: AppColors.cream,
                     fontSize: 22,
@@ -207,7 +221,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Add some dishes from the menu to order a delivery.',
+                  t.cartEmptyHint,
                   textAlign: TextAlign.center,
                   style: GoogleFonts.poppins(
                     color: AppColors.muted,
@@ -219,7 +233,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
           ),
           const Spacer(),
           GoldButton(
-            label: 'Browse Menu',
+            label: t.browseMenu,
             icon: Icons.restaurant_menu_rounded,
             onPressed: () => Navigator.pop(context),
           ),
@@ -237,9 +251,8 @@ class _CheckoutPageState extends State<CheckoutPage> {
           children: [
             FadeSlideIn(
               child: GoldPageHeader(
-                title: 'Checkout',
-                subtitle:
-                    'Home delivery • $itemCount ${itemCount == 1 ? 'item' : 'items'}',
+                title: t.checkout,
+                subtitle: t.homeDelivery(t.itemsCount(itemCount)),
               ),
             ),
             const SizedBox(height: 20),
@@ -248,7 +261,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
             FadeSlideIn(
               delayMs: 80,
               child: SectionCard(
-                title: 'Your Order',
+                title: t.yourOrder,
                 icon: Icons.receipt_long_rounded,
                 child: Column(
                   children: [
@@ -267,13 +280,13 @@ class _CheckoutPageState extends State<CheckoutPage> {
             FadeSlideIn(
               delayMs: 160,
               child: SectionCard(
-                title: 'Delivery Time',
+                title: t.deliveryTime,
                 icon: Icons.delivery_dining_rounded,
                 child: SchedulePicker(
                   selectedDay: selectedDay,
                   selectedTime: selectedTime,
                   leadTime: leadTime,
-                  note: 'Delivery needs at least 45 min to prepare.',
+                  note: t.deliveryLeadNote,
                   onDayChanged: onDayChanged,
                   onTimeChanged: (t) => setState(() => selectedTime = t),
                 ),
@@ -285,24 +298,21 @@ class _CheckoutPageState extends State<CheckoutPage> {
             FadeSlideIn(
               delayMs: 240,
               child: SectionCard(
-                title: 'Delivery Details',
+                title: t.deliveryDetails,
                 icon: Icons.location_on_rounded,
                 child: Column(
                   children: [
                     GoldTextField(
                       controller: addressController,
-                      hint: 'Address (street, building, apartment)',
+                      hint: t.addressHint,
                       icon: Icons.home_outlined,
                       maxLines: 2,
-                      validator: (v) => validateRequired(
-                        v,
-                        'Please enter your delivery address',
-                      ),
+                      validator: (v) => validateRequired(v, t.enterAddress),
                     ),
                     const SizedBox(height: 12),
                     GoldTextField(
                       controller: phoneController,
-                      hint: 'Phone number',
+                      hint: t.phoneNumber,
                       icon: Icons.phone_outlined,
                       keyboardType: TextInputType.phone,
                       validator: validatePhone,
@@ -310,7 +320,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                     const SizedBox(height: 12),
                     GoldTextField(
                       controller: notesController,
-                      hint: 'Notes (no onions, ring the bell twice...)',
+                      hint: t.notesHint,
                       icon: Icons.edit_note_rounded,
                       maxLines: 3,
                     ),
@@ -324,15 +334,15 @@ class _CheckoutPageState extends State<CheckoutPage> {
             FadeSlideIn(
               delayMs: 320,
               child: SectionCard(
-                title: 'Summary',
+                title: t.summary,
                 icon: Icons.payments_rounded,
                 child: Column(
                   children: [
-                    _summaryRow('Subtotal', subtotal),
+                    _summaryRow(t.subtotal, subtotal),
                     const SizedBox(height: 8),
-                    _summaryRow('Delivery fee', deliveryFee),
+                    _summaryRow(t.deliveryFee, deliveryFee),
                     Divider(color: AppColors.border, height: 24),
-                    _summaryRow('Total', total, bold: true),
+                    _summaryRow(t.total, total, bold: true),
                   ],
                 ),
               ),
@@ -345,14 +355,14 @@ class _CheckoutPageState extends State<CheckoutPage> {
 
   Widget _itemRow(int index) {
     final item = cart[index];
-    final int quantity = item['quantity'] as int;
+    final int quantity = item.quantity;
 
     return Row(
       children: [
         ClipRRect(
           borderRadius: BorderRadius.circular(12),
           child: Image.asset(
-            item['image'] as String,
+            item.dish.image,
             width: 58,
             height: 58,
             fit: BoxFit.cover,
@@ -364,7 +374,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                item['name'] as String,
+                trMenu(item.dish.name),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: GoogleFonts.poppins(
@@ -374,9 +384,9 @@ class _CheckoutPageState extends State<CheckoutPage> {
                 ),
               ),
               // chosen size / extras, e.g. "Large • Extra cheese, Bacon"
-              if (DishOptions.describe(item).isNotEmpty)
+              if (item.optionsLabel.isNotEmpty)
                 Text(
-                  DishOptions.describe(item),
+                  item.optionsLabel,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.poppins(
@@ -386,7 +396,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                 ),
               const SizedBox(height: 2),
               Text(
-                '${(priceOf(item) * quantity).toStringAsFixed(2)} DH',
+                formatPrice(item.totalPrice),
                 style: GoogleFonts.poppins(
                   color: AppColors.lightGold,
                   fontSize: 13,
@@ -451,8 +461,11 @@ class _CheckoutPageState extends State<CheckoutPage> {
                 Expanded(
                   child: Text(
                     selectedTime == null
-                        ? 'Choose a delivery date and time'
-                        : 'Delivery ${OpeningHours.formatDate(selectedDay)} at ${OpeningHours.formatTime(selectedTime!)}',
+                        ? t.chooseDeliveryDateTime
+                        : t.deliveryOn(
+                            OpeningHours.formatDate(selectedDay),
+                            OpeningHours.formatTime(selectedTime!),
+                          ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: GoogleFonts.poppins(
@@ -465,7 +478,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
             ),
             const SizedBox(height: 12),
             GoldButton(
-              label: 'Place Order • ${total.toStringAsFixed(2)} DH',
+              label: t.placeOrder(formatPrice(total)),
               loading: isLoading,
               onPressed: placeOrder,
             ),

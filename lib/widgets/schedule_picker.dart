@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:my_first/theme/app_colors.dart';
-import 'package:my_first/utils/opening_hours.dart';
+import 'package:gourmet_elite/theme/app_colors.dart';
+import 'package:gourmet_elite/l10n/language_controller.dart';
+import 'package:gourmet_elite/utils/opening_hours.dart';
 
 /// 📅 Date + time picker that only offers times inside opening hours.
 /// Past times (and times closer than [leadTime]) are greyed out.
@@ -64,7 +65,7 @@ class SchedulePicker extends StatelessWidget {
                       height: 1.5,
                     ),
                     children: [
-                      const TextSpan(text: 'Open every day '),
+                      TextSpan(text: t.openEveryDay),
                       TextSpan(
                         text: OpeningHours.label,
                         style: TextStyle(
@@ -72,9 +73,7 @@ class SchedulePicker extends StatelessWidget {
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      const TextSpan(
-                        text: '\nTimes outside opening hours are disabled.',
-                      ),
+                      TextSpan(text: '\n${t.timesOutsideDisabled}'),
                       if (note != null) TextSpan(text: '\n$note'),
                     ],
                   ),
@@ -85,7 +84,7 @@ class SchedulePicker extends StatelessWidget {
         ),
         const SizedBox(height: 18),
 
-        _title('Date'),
+        _title(t.date),
         SizedBox(
           height: 82,
           child: ListView.separated(
@@ -97,12 +96,17 @@ class SchedulePicker extends StatelessWidget {
         ),
         const SizedBox(height: 18),
 
-        _title('Time'),
+        _title(t.time),
         for (final (name, from, to) in _periods) ...[
           Padding(
             padding: const EdgeInsets.only(bottom: 8, top: 4),
             child: Text(
-              name,
+              // translated period name
+              switch (name) {
+                'Morning' => t.morning,
+                'Afternoon' => t.afternoon,
+                _ => t.evening,
+              },
               style: GoogleFonts.poppins(
                 color: AppColors.muted,
                 fontSize: 12,
@@ -170,7 +174,7 @@ class SchedulePicker extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Text(
-              OpeningHours.isToday(day) ? 'Today' : OpeningHours.weekday(day),
+              OpeningHours.isToday(day) ? t.today : OpeningHours.weekday(day),
               style: GoogleFonts.poppins(
                 color: selected ? AppColors.onGold : AppColors.muted,
                 fontSize: 11,

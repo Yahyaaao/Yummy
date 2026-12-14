@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:my_first/data/favorites.dart';
+import 'package:gourmet_elite/data/favorites.dart';
 
 /// ♡ / ❤️ button that "pops" when tapped. Works anywhere (cards, sheets):
 /// every heart for the same dish updates together.

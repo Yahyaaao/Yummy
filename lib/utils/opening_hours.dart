@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:gourmet_elite/l10n/language_controller.dart';
+import 'package:intl/intl.dart';
 
 /// 🕗 Restaurant opening hours: 08:00 → 22:00, every day.
 ///
@@ -64,31 +66,27 @@ class OpeningHours {
     return days;
   }
 
-  // ───── formatting (no extra package needed) ─────
+  // ───── formatting (in the app's language, with intl) ─────
 
-  static const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-  static const _months = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-  ];
+  static String get _lang => LanguageController.locale.value.languageCode;
 
   static bool isToday(DateTime day) => DateUtils.isSameDay(day, DateTime.now());
 
-  static String weekday(DateTime d) => _weekdays[d.weekday - 1];
-  static String month(DateTime d) => _months[d.month - 1];
+  /// "Mon" / "lun." / "الاثنين"
+  static String weekday(DateTime d) => DateFormat.E(_lang).format(d);
+
+  /// "Dec" / "déc." / "ديسمبر"
+  static String month(DateTime d) => DateFormat.MMM(_lang).format(d);
+
+  /// Full day name: 0 => Monday … 6 => Sunday
+  static String weekdayLong(int index) =>
+      DateFormat.EEEE(_lang).format(DateTime(2024, 1, 1 + index)); // a Monday
+
+  /// "Today, 5 Dec" or "Fri 5 Dec" (translated)
   static String formatDate(DateTime d) => isToday(d)
-      ? 'Today, ${d.day} ${month(d)}'
-      : '${weekday(d)} ${d.day} ${month(d)}';
+      ? t.todayDate(DateFormat('d MMM', _lang).format(d))
+      : DateFormat('EEE d MMM', _lang).format(d);
+
   static String formatTime(TimeOfDay t) => '${_two(t.hour)}:${_two(t.minute)}';
 
   static String _two(int n) => n.toString().padLeft(2, '0');

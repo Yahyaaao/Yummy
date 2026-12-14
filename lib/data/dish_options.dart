@@ -1,16 +1,11 @@
-/// 🧀 Sizes and extras the customer can choose for each dish.
+import 'package:gourmet_elite/models/dish_option.dart';
+
+/// 🧀 Sizes and extras the customer can choose, per category.
 /// Prices are added to the dish's base price.
-class DishOption {
-  const DishOption(this.name, this.price);
-
-  final String name;
-  final double price; // extra cost in DH (0 = free)
-}
-
 class DishOptions {
   DishOptions._();
 
-  // ── Sizes (the first one is the default) ──
+  // ── Sizes (the first one is the default, included in the price) ──
   static const List<DishOption> _foodSizes = [
     DishOption('Regular', 0),
     DishOption('Large', 25),
@@ -60,25 +55,4 @@ class DishOptions {
 
   static List<DishOption> extrasFor(String category) =>
       _extras[category] ?? const [];
-
-  /// Base price of a dish, read from its "149.00 DH" text.
-  static double basePrice(Map<String, dynamic> dish) =>
-      double.parse((dish['Price'] as String).replaceAll('DH', '').trim());
-
-  /// Price of ONE item in the cart (base + size + extras).
-  static double unitPrice(Map<String, dynamic> item) =>
-      (item['unitPrice'] as num?)?.toDouble() ?? basePrice(item);
-
-  /// Short text like "Large • Extra cheese, Bacon" (empty if nothing chosen).
-  /// The default (first, free) size is not shown.
-  static String describe(Map<String, dynamic> item) {
-    final String? size = item['size'] as String?;
-    final List<String> extras = List<String>.from(item['extras'] ?? const []);
-    final String defaultSize = sizesFor(item['categoty'] as String).first.name;
-
-    return [
-      if (size != null && size != defaultSize) size,
-      if (extras.isNotEmpty) extras.join(', '),
-    ].join(' • ');
-  }
 }

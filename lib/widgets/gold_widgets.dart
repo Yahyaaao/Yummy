@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:my_first/theme/app_colors.dart';
-import 'package:my_first/widgets/animations.dart';
+import 'package:gourmet_elite/theme/app_colors.dart';
+import 'package:gourmet_elite/l10n/language_controller.dart';
+import 'package:gourmet_elite/widgets/animations.dart';
 
 /// ← Back button + title + subtitle, used at the top of inner pages.
 class GoldPageHeader extends StatelessWidget {
@@ -119,14 +120,60 @@ class SectionCard extends StatelessWidget {
   }
 }
 
-/// Dark input with a gold border when focused.
-class GoldTextField extends StatelessWidget {
+/// Gold bar at the top of bottom sheets.
+class SheetHandle extends StatelessWidget {
+  const SheetHandle({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Container(
+        width: 45,
+        height: 4,
+        decoration: BoxDecoration(
+          color: AppColors.gold,
+          borderRadius: BorderRadius.circular(10),
+        ),
+      ),
+    );
+  }
+}
+
+/// Small label above a field ("Email Address", "Password"...).
+class FieldLabel extends StatelessWidget {
+  const FieldLabel(this.text, {super.key});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 4, bottom: 8),
+      child: Text(
+        text,
+        style: GoogleFonts.poppins(
+          color: AppColors.cream,
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+          letterSpacing: 0.3,
+        ),
+      ),
+    );
+  }
+}
+
+/// Dark input: gold border + soft gold glow while focused.
+class GoldTextField extends StatefulWidget {
   const GoldTextField({
     super.key,
     required this.controller,
     required this.hint,
     required this.icon,
+    this.focusNode,
     this.keyboardType,
+    this.textInputAction,
+    this.onSubmitted,
+    this.obscureText = false,
+    this.suffix,
     this.maxLines = 1,
     this.validator,
   });
@@ -134,43 +181,108 @@ class GoldTextField extends StatelessWidget {
   final TextEditingController controller;
   final String hint;
   final IconData icon;
+  final FocusNode? focusNode; // pass one to move focus between fields
   final TextInputType? keyboardType;
+  final TextInputAction? textInputAction;
+  final ValueChanged<String>? onSubmitted;
+  final bool obscureText; // true for passwords
+  final Widget? suffix; // e.g. show/hide password button
   final int maxLines;
   final String? Function(String?)? validator;
 
   @override
+  State<GoldTextField> createState() => _GoldTextFieldState();
+}
+
+class _GoldTextFieldState extends State<GoldTextField> {
+  FocusNode? _ownFocusNode;
+  FocusNode get _focusNode =>
+      widget.focusNode ?? (_ownFocusNode ??= FocusNode());
+
+  @override
+  void initState() {
+    super.initState();
+    _focusNode.addListener(_onFocusChanged);
+  }
+
+  @override
+  void didUpdateWidget(GoldTextField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.focusNode != widget.focusNode) {
+      (oldWidget.focusNode ?? _ownFocusNode)?.removeListener(_onFocusChanged);
+      _focusNode.addListener(_onFocusChanged);
+    }
+  }
+
+  @override
+  void dispose() {
+    _focusNode.removeListener(_onFocusChanged);
+    _ownFocusNode?.dispose();
+    super.dispose();
+  }
+
+  void _onFocusChanged() => setState(() {});
+
+  @override
   Widget build(BuildContext context) {
+    final bool focused = _focusNode.hasFocus;
+
     OutlineInputBorder outline(Color color, [double width = 1]) =>
         OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(16),
           borderSide: BorderSide(color: color, width: width),
         );
 
-    return TextFormField(
-      controller: controller,
-      keyboardType: keyboardType,
-      maxLines: maxLines,
-      validator: validator,
-      cursorColor: AppColors.lightGold,
-      style: GoogleFonts.poppins(color: AppColors.cream, fontSize: 14),
-      decoration: InputDecoration(
-        hintText: hint,
-        hintStyle: GoogleFonts.poppins(
-          color: AppColors.muted.withValues(alpha: 0.5),
-          fontSize: 14,
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 250),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.gold.withValues(alpha: focused ? 0.3 : 0.0),
+            blurRadius: focused ? 16 : 0,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: TextFormField(
+        controller: widget.controller,
+        focusNode: _focusNode,
+        keyboardType: widget.keyboardType,
+        textInputAction: widget.textInputAction,
+        onFieldSubmitted: widget.onSubmitted,
+        obscureText: widget.obscureText,
+        maxLines: widget.obscureText ? 1 : widget.maxLines,
+        validator: widget.validator,
+        cursorColor: AppColors.lightGold,
+        style: GoogleFonts.poppins(color: AppColors.cream, fontSize: 14),
+        decoration: InputDecoration(
+          hintText: widget.hint,
+          hintStyle: GoogleFonts.poppins(
+            color: AppColors.muted.withValues(alpha: 0.5),
+            fontSize: 14,
+          ),
+          prefixIcon: Icon(
+            widget.icon,
+            size: 20,
+            color: focused ? AppColors.lightGold : AppColors.muted,
+          ),
+          suffixIcon: widget.suffix,
+          filled: true,
+          fillColor: AppColors.fieldFill,
+          contentPadding: const EdgeInsets.symmetric(
+            vertical: 17,
+            horizontal: 14,
+          ),
+          enabledBorder: outline(AppColors.border),
+          focusedBorder: outline(AppColors.lightGold, 1.6),
+          errorBorder: outline(Colors.redAccent.withValues(alpha: 0.7)),
+          focusedErrorBorder: outline(Colors.redAccent, 1.6),
+          errorStyle: GoogleFonts.poppins(
+            color: Colors.redAccent,
+            fontSize: 11,
+          ),
         ),
-        prefixIcon: Icon(icon, size: 20, color: AppColors.muted),
-        filled: true,
-        fillColor: AppColors.fieldFill,
-        contentPadding: const EdgeInsets.symmetric(
-          vertical: 16,
-          horizontal: 14,
-        ),
-        enabledBorder: outline(AppColors.border),
-        focusedBorder: outline(AppColors.lightGold, 1.6),
-        errorBorder: outline(Colors.redAccent.withValues(alpha: 0.7)),
-        focusedErrorBorder: outline(Colors.redAccent, 1.6),
-        errorStyle: GoogleFonts.poppins(color: Colors.redAccent, fontSize: 11),
       ),
     );
   }
@@ -419,7 +531,7 @@ Future<void> showSuccessDialog(
               ),
             const SizedBox(height: 18),
             GoldButton(
-              label: 'Done',
+              label: t.done,
               onPressed: () => Navigator.pop(dialogContext),
             ),
           ],
