@@ -57,6 +57,10 @@ void main() {
       UserService.profileChanges(before, before.copyWith(name: 'Sara B')),
       {'name': 'Sara B'}, // an empty phone or address is not sent
     );
+    expect(
+      UserService.profileChanges(before, before.copyWith(photo: 'abc')),
+      {'photo': 'abc'},
+    );
   });
 
   test('Favorites.toggle adds then removes', () {

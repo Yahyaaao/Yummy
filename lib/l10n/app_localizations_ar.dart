@@ -606,9 +606,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get myProfile => 'حسابي';
 
   @override
-  String get profileSubtitle => 'حسابك في Gourmet Elite';
-
-  @override
   String get personalInfo => 'المعلومات الشخصية';
 
   @override
@@ -630,10 +627,22 @@ class AppLocalizationsAr extends AppLocalizations {
   String get guest => 'زائر';
 
   @override
-  String get goldMember => 'عضو ذهبي';
+  String get profilePhoto => 'صورة الملف الشخصي';
 
   @override
-  String get inYourCart => 'في سلتك';
+  String get chooseFromGallery => 'اختيار من المعرض';
+
+  @override
+  String get takePhoto => 'التقاط صورة';
+
+  @override
+  String get removePhoto => 'حذف الصورة';
+
+  @override
+  String get photoFailed => 'تعذّر تحميل هذه الصورة';
+
+  @override
+  String get notifications => 'الإشعارات';
 
   @override
   String get notSet => 'غير محدد';

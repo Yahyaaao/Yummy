@@ -6,6 +6,10 @@
 		<true/>
 		<key>CFBundleDevelopmentRegion</key>
 		<string>$(DEVELOPMENT_LANGUAGE)</string>
+		<key>NSPhotoLibraryUsageDescription</key>
+		<string>Choose a profile picture.</string>
+		<key>NSCameraUsageDescription</key>
+		<string>Take a profile picture.</string>
 		<key>CFBundleDisplayName</key>
 		<string>Gourmet Elite</string>
 		<key>CFBundleExecutable</key>

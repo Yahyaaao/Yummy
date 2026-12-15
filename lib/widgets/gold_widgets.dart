@@ -176,6 +176,7 @@ class GoldTextField extends StatefulWidget {
     this.suffix,
     this.maxLines = 1,
     this.validator,
+    this.goldBorder = false,
   });
 
   final TextEditingController controller;
@@ -189,6 +190,7 @@ class GoldTextField extends StatefulWidget {
   final Widget? suffix; // e.g. show/hide password button
   final int maxLines;
   final String? Function(String?)? validator;
+  final bool goldBorder; // yellow frame even when not selected
 
   @override
   State<GoldTextField> createState() => _GoldTextFieldState();
@@ -274,7 +276,9 @@ class _GoldTextFieldState extends State<GoldTextField> {
             vertical: 17,
             horizontal: 14,
           ),
-          enabledBorder: outline(AppColors.border),
+          enabledBorder: widget.goldBorder
+              ? outline(AppColors.gold, 1.2)
+              : outline(AppColors.border),
           focusedBorder: outline(AppColors.lightGold, 1.6),
           errorBorder: outline(Colors.redAccent.withValues(alpha: 0.7)),
           focusedErrorBorder: outline(Colors.redAccent, 1.6),

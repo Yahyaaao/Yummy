@@ -342,6 +342,7 @@ class _SignInPageState extends State<SignInPage> {
           children: [
             FieldLabel(t.emailAddress),
             GoldTextField(
+              goldBorder: true,
               controller: emailController,
               hint: 'your@email.com',
               icon: Icons.mail_outline_rounded,
@@ -353,6 +354,7 @@ class _SignInPageState extends State<SignInPage> {
             const SizedBox(height: 18),
             FieldLabel(t.password),
             GoldTextField(
+              goldBorder: true,
               controller: passwordController,
               focusNode: passwordFocus,
               hint: '••••••••',
@@ -404,7 +406,7 @@ class _SignInPageState extends State<SignInPage> {
 
   Widget _forgotPasswordLink() {
     return Align(
-      alignment: AlignmentDirectional.centerEnd,
+      alignment: Alignment.center,
       child: TextButton(
         onPressed: showForgotPassword,
         style: TextButton.styleFrom(

@@ -8,6 +8,7 @@ class Profile {
     this.phone = '',
     this.address = '',
     this.notifications = true,
+    this.photo = '',
   });
 
   final String name;
@@ -15,6 +16,7 @@ class Profile {
   final String phone;
   final String address;
   final bool notifications; // order & booking updates
+  final String photo; // picture chosen by the user (base64 JPEG), or ''
 
   /// "Sara Benali" => "SB", empty name => "?"
   String get initials {
@@ -29,12 +31,14 @@ class Profile {
     String? phone,
     String? address,
     bool? notifications,
+    String? photo,
   }) => Profile(
     name: name ?? this.name,
     email: email ?? this.email,
     phone: phone ?? this.phone,
     address: address ?? this.address,
     notifications: notifications ?? this.notifications,
+    photo: photo ?? this.photo,
   );
 }
 

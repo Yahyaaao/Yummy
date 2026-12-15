@@ -600,9 +600,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get myProfile => 'My Profile';
 
   @override
-  String get profileSubtitle => 'Your account at Gourmet Elite';
-
-  @override
   String get personalInfo => 'Personal Info';
 
   @override
@@ -624,10 +621,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get guest => 'Guest';
 
   @override
-  String get goldMember => 'Gold Member';
+  String get profilePhoto => 'Profile photo';
 
   @override
-  String get inYourCart => 'In your cart';
+  String get chooseFromGallery => 'Choose from gallery';
+
+  @override
+  String get takePhoto => 'Take a photo';
+
+  @override
+  String get removePhoto => 'Remove photo';
+
+  @override
+  String get photoFailed => 'Couldn\'t load this photo';
+
+  @override
+  String get notifications => 'Notifications';
 
   @override
   String get notSet => 'Not set';

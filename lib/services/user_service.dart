@@ -61,6 +61,7 @@ class UserService {
         phone: _text(data['phone']),
         address: _text(data['address']),
         notifications: data['notifications'] as bool?,
+        photo: _text(data['photo']),
       ),
     );
     Favorites.names.value = Set<String>.from(data['favorites'] ?? const []);
@@ -122,6 +123,7 @@ class UserService {
     if (after.address != before.address) 'address': after.address,
     if (after.notifications != before.notifications)
       'notifications': after.notifications,
+    if (after.photo != before.photo) 'photo': after.photo,
   };
 
   /// null for missing / empty values

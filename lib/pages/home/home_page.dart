@@ -136,11 +136,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => ProfilePage(
-          cartCount: cartCount,
-          onOpenCart: openCheckout,
-          onShowFavorites: showFavorites,
-        ),
+        builder: (context) => ProfilePage(onShowFavorites: showFavorites),
       ),
     );
   }

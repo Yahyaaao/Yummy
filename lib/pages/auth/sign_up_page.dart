@@ -10,7 +10,7 @@ import 'package:gourmet_elite/l10n/language_controller.dart';
 import 'package:gourmet_elite/widgets/gold_widgets.dart';
 import 'package:gourmet_elite/widgets/language_picker.dart';
 
-/// 📝 Create-account page (same look as the sign-in page).
+///  Create-account page (same look as the sign-in page).
 class SignUpPage extends StatefulWidget {
   const SignUpPage({super.key});
 
@@ -45,7 +45,7 @@ class _SignUpPageState extends State<SignUpPage> {
     super.dispose();
   }
 
-  // ✅ CREATE ACCOUNT with Firebase, then go to Home without a way back
+  //  CREATE ACCOUNT with Firebase, then go to Home without a way back
   Future<void> createAccount() async {
     FocusScope.of(context).unfocus();
     final bool formOk = formKey.currentState!.validate();
@@ -170,7 +170,7 @@ class _SignUpPageState extends State<SignUpPage> {
               ),
             ),
 
-            // 🌐 language (top corner, opposite the back button)
+            //  language (top corner, opposite the back button)
             const SafeArea(
               child: Align(
                 alignment: AlignmentDirectional.topEnd,
@@ -210,7 +210,7 @@ class _SignUpPageState extends State<SignUpPage> {
     );
   }
 
-  // 📝 Glass card: name, email, passwords, terms, button, social
+  //  Glass card: name, email, passwords, terms, button, social
   Widget _buildFormCard() {
     return AuthCard(
       title: t.createAccountTitle,
@@ -222,6 +222,7 @@ class _SignUpPageState extends State<SignUpPage> {
           children: [
             FieldLabel(t.fullName),
             GoldTextField(
+              goldBorder: true,
               controller: nameController,
               hint: 'Sara Benali',
               icon: Icons.person_outline_rounded,
@@ -233,6 +234,7 @@ class _SignUpPageState extends State<SignUpPage> {
             const SizedBox(height: 18),
             FieldLabel(t.emailAddress),
             GoldTextField(
+              goldBorder: true,
               controller: emailController,
               focusNode: emailFocus,
               hint: 'your@email.com',
@@ -245,6 +247,7 @@ class _SignUpPageState extends State<SignUpPage> {
             const SizedBox(height: 18),
             FieldLabel(t.password),
             GoldTextField(
+              goldBorder: true,
               controller: passwordController,
               focusNode: passwordFocus,
               hint: t.passwordHint,
@@ -262,6 +265,7 @@ class _SignUpPageState extends State<SignUpPage> {
             const SizedBox(height: 18),
             FieldLabel(t.confirmPassword),
             GoldTextField(
+              goldBorder: true,
               controller: confirmController,
               focusNode: confirmFocus,
               hint: '••••••••',
@@ -318,7 +322,7 @@ class _SignUpPageState extends State<SignUpPage> {
     );
   }
 
-  // ☑ "I agree to the Terms & Privacy Policy" (required)
+  //  "I agree to the Terms & Privacy Policy" (required)
   Widget _termsCheckbox() {
     final Color errorColor = Theme.of(context).colorScheme.error;
 

@@ -1102,12 +1102,6 @@ abstract class AppLocalizations {
   /// **'My Profile'**
   String get myProfile;
 
-  /// No description provided for @profileSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Your account at Gourmet Elite'**
-  String get profileSubtitle;
-
   /// No description provided for @personalInfo.
   ///
   /// In en, this message translates to:
@@ -1150,17 +1144,41 @@ abstract class AppLocalizations {
   /// **'Guest'**
   String get guest;
 
-  /// No description provided for @goldMember.
+  /// No description provided for @profilePhoto.
   ///
   /// In en, this message translates to:
-  /// **'Gold Member'**
-  String get goldMember;
+  /// **'Profile photo'**
+  String get profilePhoto;
 
-  /// No description provided for @inYourCart.
+  /// No description provided for @chooseFromGallery.
   ///
   /// In en, this message translates to:
-  /// **'In your cart'**
-  String get inYourCart;
+  /// **'Choose from gallery'**
+  String get chooseFromGallery;
+
+  /// No description provided for @takePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a photo'**
+  String get takePhoto;
+
+  /// No description provided for @removePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove photo'**
+  String get removePhoto;
+
+  /// No description provided for @photoFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load this photo'**
+  String get photoFailed;
+
+  /// No description provided for @notifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get notifications;
 
   /// No description provided for @notSet.
   ///

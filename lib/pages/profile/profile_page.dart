@@ -1,25 +1,25 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:gourmet_elite/data/favorites.dart';
 import 'package:gourmet_elite/data/user_profile.dart';
+import 'package:gourmet_elite/l10n/language_controller.dart';
 import 'package:gourmet_elite/pages/home/widgets/menu_dialogs.dart';
+import 'package:gourmet_elite/pages/order/orders_page.dart';
 import 'package:gourmet_elite/theme/app_colors.dart';
+import 'package:gourmet_elite/theme/theme_controller.dart';
 import 'package:gourmet_elite/utils/validators.dart';
 import 'package:gourmet_elite/widgets/animations.dart';
-import 'package:gourmet_elite/l10n/language_controller.dart';
 import 'package:gourmet_elite/widgets/gold_widgets.dart';
+import 'package:gourmet_elite/widgets/language_picker.dart';
+import 'package:gourmet_elite/widgets/user_avatar.dart';
 
-/// 👤 Profile: user card, stats, personal info, preferences, shortcuts.
+/// 👤 Profile: user header, a simple settings list and log out.
 class ProfilePage extends StatelessWidget {
-  const ProfilePage({
-    super.key,
-    required this.cartCount,
-    required this.onOpenCart,
-    required this.onShowFavorites,
-  });
+  const ProfilePage({super.key, required this.onShowFavorites});
 
-  final int cartCount;
-  final VoidCallback onOpenCart;
   final VoidCallback onShowFavorites; // switches Home to the Favorites view
 
   @override
@@ -41,53 +41,78 @@ class ProfilePage extends StatelessWidget {
   }
 
   Widget _buildContent(BuildContext context, Profile profile, int favCount) {
+    void showFavorites() {
+      Navigator.pop(context);
+      onShowFavorites();
+    }
+
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 30),
       children: [
-        FadeSlideIn(
-          child: GoldPageHeader(
-            title: t.myProfile,
-            subtitle: t.profileSubtitle,
-          ),
-        ),
-        const SizedBox(height: 24),
-        FadeSlideIn(delayMs: 80, child: _buildUserCard(context, profile)),
-        const SizedBox(height: 16),
-        FadeSlideIn(delayMs: 160, child: _buildStats(context, favCount)),
-        const SizedBox(height: 16),
+        FadeSlideIn(child: GoldPageHeader(title: t.myProfile)),
+        const SizedBox(height: 34),
+        FadeSlideIn(delayMs: 60, child: _buildHeader(context, profile)),
+        const SizedBox(height: 34),
 
-        // PERSONAL INFO
+        // SETTINGS LIST
         FadeSlideIn(
-          delayMs: 240,
-          child: SectionCard(
-            title: t.personalInfo,
-            icon: Icons.badge_rounded,
-            child: Column(
-              children: [
-                _InfoRow(Icons.person_outline_rounded, t.name, profile.name),
-                _InfoRow(Icons.mail_outline_rounded, t.email, profile.email),
-                _InfoRow(Icons.phone_outlined, t.phone, profile.phone),
-                _InfoRow(
-                  Icons.location_on_outlined,
-                  t.address,
-                  profile.address,
+          delayMs: 180,
+          child: Column(
+            children: [
+              _ProfileRow(
+                icon: Icons.receipt_long_outlined,
+                label: t.myOrders,
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const OrdersPage()),
                 ),
-                const SizedBox(height: 4),
-                GoldButton(
-                  label: t.editProfile,
-                  icon: Icons.edit_rounded,
-                  onPressed: () => _showEditSheet(context, profile),
+              ),
+              _ProfileRow(
+                icon: Icons.badge_outlined,
+                label: t.personalInfo,
+                value: _contactSummary(profile),
+                onTap: () => _showEditSheet(context, profile),
+              ),
+              _ProfileRow(
+                icon: Icons.favorite_border_rounded,
+                label: t.myFavorites,
+                value: favCount > 0 ? '$favCount' : null,
+                onTap: showFavorites,
+              ),
+              _ProfileRow(
+                icon: Icons.notifications_none_rounded,
+                label: t.notifications,
+                trailing: _GoldSwitch(
+                  value: profile.notifications,
+                  onChanged: (on) =>
+                      UserProfile.update(profile.copyWith(notifications: on)),
                 ),
-              ],
-            ),
+              ),
+              _ProfileRow(
+                icon: Icons.language_rounded,
+                label: t.language,
+                value:
+                    '${LanguageController.flagOf(LanguageController.locale.value)}  ${t.languageName}',
+                onTap: () => showLanguageSheet(context),
+              ),
+              _ProfileRow(
+                icon: Icons.dark_mode_outlined,
+                label: t.darkMode,
+                showDivider: false,
+                trailing: _GoldSwitch(
+                  value: ThemeController.isDark.value,
+                  onChanged: (_) => ThemeController.toggle(),
+                ),
+              ),
+            ],
           ),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 40),
 
         // LOG OUT
         FadeSlideIn(
-          delayMs: 320,
-          child: OutlinedButton.icon(
+          delayMs: 240,
+          child: TextButton.icon(
             onPressed: () => confirmLogout(context),
             icon: const Icon(Icons.logout_rounded, color: Colors.redAccent),
             label: Text(
@@ -98,9 +123,9 @@ class ProfilePage extends StatelessWidget {
                 fontWeight: FontWeight.w600,
               ),
             ),
-            style: OutlinedButton.styleFrom(
+            style: TextButton.styleFrom(
               minimumSize: const Size.fromHeight(52),
-              side: BorderSide(color: Colors.redAccent.withValues(alpha: 0.5)),
+              backgroundColor: Colors.redAccent.withValues(alpha: 0.08),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
               ),
@@ -111,143 +136,167 @@ class ProfilePage extends StatelessWidget {
     );
   }
 
-  // Avatar with initials + name + e-mail + member badge
-  Widget _buildUserCard(BuildContext context, Profile profile) {
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            AppColors.gold.withValues(alpha: 0.18),
-            AppColors.surfaceDark,
-          ],
-        ),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: AppColors.gold.withValues(alpha: 0.4)),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 68,
-            height: 68,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: const LinearGradient(
-                colors: [AppColors.buttonLight, AppColors.buttonMid],
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.gold.withValues(alpha: 0.4),
-                  blurRadius: 16,
+  // "06 12 34 56 78 · Casablanca", or "Not set"
+  String _contactSummary(Profile profile) {
+    final parts = [
+      // \u2066…\u2069 keeps the digits left-to-right inside Arabic text
+      if (profile.phone.trim().isNotEmpty) '\u2066${profile.phone}\u2069',
+      if (profile.address.trim().isNotEmpty) profile.address,
+    ];
+    return parts.isEmpty ? t.notSet : parts.join(' · ');
+  }
+
+  // Photo (tap to change) + name + e-mail + edit button
+  Widget _buildHeader(BuildContext context, Profile profile) {
+    return Row(
+      children: [
+        GestureDetector(
+          onTap: () => _showPhotoSheet(context),
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              UserAvatar(profile: profile, size: 76),
+              // small camera badge = "you can change it"
+              PositionedDirectional(
+                end: -2,
+                bottom: -2,
+                child: Container(
+                  padding: const EdgeInsets.all(5),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: AppColors.gold,
+                    border: Border.all(color: AppColors.midnight, width: 2),
+                  ),
+                  child: const Icon(
+                    Icons.photo_camera_rounded,
+                    size: 14,
+                    color: AppColors.onGold,
+                  ),
                 ),
-              ],
-            ),
-            child: Text(
-              profile.initials,
-              style: GoogleFonts.playfairDisplay(
-                color: AppColors.onGold,
-                fontSize: 26,
-                fontWeight: FontWeight.bold,
               ),
-            ),
+            ],
           ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+        ),
+        const SizedBox(width: 16),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                profile.name.isEmpty ? t.guest : profile.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.playfairDisplay(
+                  color: AppColors.cream,
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              if (profile.email.isNotEmpty)
                 Text(
-                  profile.name.isEmpty ? t.guest : profile.name,
+                  profile.email,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.poppins(
+                    color: AppColors.muted,
+                    fontSize: 12,
+                  ),
+                ),
+            ],
+          ),
+        ),
+        IconButton(
+          tooltip: t.editProfile,
+          onPressed: () => _showEditSheet(context, profile),
+          icon: Icon(Icons.edit_outlined, color: AppColors.lightGold),
+        ),
+      ],
+    );
+  }
+
+  // 📷 Gallery / camera / remove
+  void _showPhotoSheet(BuildContext context) {
+    final bool hasPhoto = UserProfile.current.value.photo.isNotEmpty;
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppColors.surfaceDark,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(25)),
+      ),
+      builder: (sheetContext) {
+        void choose(ImageSource source) {
+          Navigator.pop(sheetContext);
+          _pickPhoto(context, source);
+        }
+
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SheetHandle(),
+                const SizedBox(height: 18),
+                Text(
+                  t.profilePhoto,
                   style: GoogleFonts.playfairDisplay(
                     color: AppColors.cream,
                     fontSize: 22,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                if (profile.email.isNotEmpty)
-                  Text(
-                    profile.email,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.poppins(
-                      color: AppColors.muted,
-                      fontSize: 12,
-                    ),
-                  ),
                 const SizedBox(height: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.gold.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: AppColors.gold.withValues(alpha: 0.5),
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.workspace_premium_rounded,
-                        size: 14,
-                        color: AppColors.lightGold,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        t.goldMember,
-                        style: GoogleFonts.poppins(
-                          color: AppColors.lightGold,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
+                _ProfileRow(
+                  icon: Icons.photo_library_outlined,
+                  label: t.chooseFromGallery,
+                  onTap: () => choose(ImageSource.gallery),
                 ),
+                _ProfileRow(
+                  icon: Icons.photo_camera_outlined,
+                  label: t.takePhoto,
+                  showDivider: hasPhoto,
+                  onTap: () => choose(ImageSource.camera),
+                ),
+                if (hasPhoto)
+                  _ProfileRow(
+                    icon: Icons.delete_outline_rounded,
+                    label: t.removePhoto,
+                    showDivider: false,
+                    trailing: const SizedBox(),
+                    onTap: () {
+                      Navigator.pop(sheetContext);
+                      UserProfile.update(
+                        UserProfile.current.value.copyWith(photo: ''),
+                      );
+                    },
+                  ),
               ],
             ),
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 
-  // Two tappable tiles: favorites count and cart count
-  Widget _buildStats(BuildContext context, int favCount) {
-    return Row(
-      children: [
-        Expanded(
-          child: _StatTile(
-            icon: Icons.favorite_rounded,
-            iconColor: const Color(0xFFFF4D67),
-            value: '$favCount',
-            label: t.favorites,
-            onTap: () {
-              Navigator.pop(context);
-              onShowFavorites();
-            },
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: _StatTile(
-            icon: Icons.shopping_bag_rounded,
-            iconColor: AppColors.lightGold,
-            value: '$cartCount',
-            label: t.inYourCart,
-            onTap: onOpenCart,
-          ),
-        ),
-      ],
-    );
+  // Small JPEG (max 400 px) so it fits easily in the user's Firestore
+  // document and is saved with the rest of the profile.
+  Future<void> _pickPhoto(BuildContext context, ImageSource source) async {
+    try {
+      final XFile? file = await ImagePicker().pickImage(
+        source: source,
+        maxWidth: 400,
+        maxHeight: 400,
+        imageQuality: 75,
+        preferredCameraDevice: CameraDevice.front,
+      );
+      if (file == null) return; // closed without choosing
+      final String photo = base64Encode(await file.readAsBytes());
+      UserProfile.update(UserProfile.current.value.copyWith(photo: photo));
+    } catch (_) {
+      if (context.mounted) showErrorSnack(context, t.photoFailed);
+    }
   }
 
   void _showEditSheet(BuildContext context, Profile profile) {
@@ -263,108 +312,103 @@ class ProfilePage extends StatelessWidget {
   }
 }
 
-class _StatTile extends StatelessWidget {
-  const _StatTile({
+/// One line of the list: icon, label, optional value, then an arrow
+/// (or a [trailing] widget such as a switch).
+class _ProfileRow extends StatelessWidget {
+  const _ProfileRow({
     required this.icon,
-    required this.iconColor,
-    required this.value,
     required this.label,
-    required this.onTap,
+    this.value,
+    this.onTap,
+    this.trailing,
+    this.showDivider = true,
   });
 
   final IconData icon;
-  final Color iconColor;
-  final String value;
   final String label;
-  final VoidCallback onTap;
+  final String? value;
+  final VoidCallback? onTap;
+  final Widget? trailing;
+  final bool showDivider;
 
   @override
   Widget build(BuildContext context) {
-    return PressableScale(
-      child: Material(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(18),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(18),
-          onTap: onTap,
-          child: Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: AppColors.gold.withValues(alpha: 0.2)),
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 19, horizontal: 4),
+        decoration: BoxDecoration(
+          border: showDivider
+              ? Border(bottom: BorderSide(color: AppColors.border))
+              : null,
+        ),
+        child: Row(
+          children: [
+            Icon(icon, color: AppColors.lightGold, size: 22),
+            const SizedBox(width: 16),
+            Text(
+              label,
+              style: GoogleFonts.poppins(
+                color: AppColors.cream,
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+              ),
             ),
-            child: Row(
-              children: [
-                Icon(icon, color: iconColor, size: 26),
-                const SizedBox(width: 12),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      value,
-                      style: GoogleFonts.poppins(
-                        color: AppColors.cream,
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                        height: 1.1,
+            Expanded(
+              child: value == null
+                  ? const SizedBox()
+                  : Padding(
+                      padding: const EdgeInsetsDirectional.only(
+                        start: 12,
+                        end: 4,
+                      ),
+                      child: Text(
+                        value!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.end,
+                        style: GoogleFonts.poppins(
+                          color: AppColors.muted,
+                          fontSize: 12,
+                        ),
                       ),
                     ),
-                    Text(
-                      label,
-                      style: GoogleFonts.poppins(
-                        color: AppColors.muted,
-                        fontSize: 11,
-                      ),
-                    ),
-                  ],
+            ),
+            trailing ??
+                Icon(
+                  Icons.chevron_right_rounded, // flips in Arabic
+                  color: AppColors.muted,
+                  size: 22,
                 ),
-              ],
-            ),
-          ),
+          ],
         ),
       ),
     );
   }
 }
 
-// "📞 Phone   06 12 34 56 78" (or "Not set")
-class _InfoRow extends StatelessWidget {
-  const _InfoRow(this.icon, this.label, this.value);
+class _GoldSwitch extends StatelessWidget {
+  const _GoldSwitch({required this.value, required this.onChanged});
 
-  final IconData icon;
-  final String label;
-  final String value;
+  final bool value;
+  final ValueChanged<bool> onChanged;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
-      child: Row(
-        children: [
-          Icon(icon, color: AppColors.lightGold, size: 20),
-          const SizedBox(width: 12),
-          Text(
-            label,
-            style: GoogleFonts.poppins(color: AppColors.muted, fontSize: 13),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              value.isEmpty ? t.notSet : value,
-              textAlign: TextAlign.end,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.poppins(
-                color: value.isEmpty
-                    ? AppColors.muted.withValues(alpha: 0.6)
-                    : AppColors.cream,
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
-                fontStyle: value.isEmpty ? FontStyle.italic : null,
-              ),
-            ),
-          ),
-        ],
+    return SizedBox(
+      height: 24,
+      child: Switch(
+        value: value,
+        onChanged: onChanged,
+        activeThumbColor: AppColors.onGold,
+        activeTrackColor: AppColors.gold,
+        inactiveThumbColor: AppColors.muted,
+        inactiveTrackColor: AppColors.fieldFill,
+        trackOutlineColor: WidgetStatePropertyAll(
+          AppColors.gold.withValues(alpha: 0.5),
+        ),
+        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
       ),
     );
   }
